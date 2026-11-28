@@ -5,7 +5,7 @@
 <p align="center">
   <a href="docs/intro-sassy.mp3">▶ hear the robot (sassy)</a> ·
   <a href="docs/intro-butler.mp3">▶ hear the butler</a> ·
-  <a href="https://macbook-pro-7.tailca286e.ts.net:8443/">live demo</a>
+  <a href="https://18-139-127-128.sslip.io/">live demo</a>
 </p>
 
 <p align="center">
@@ -21,6 +21,11 @@
 <p align="center">
   <img src="docs/slide-3-closeup.jpg" alt="Close camera with sculpted pieces" width="100%">
   <br><sub><b>Close camera, Sculpted pieces.</b> Real 3D chessmen, with the robot waiting to carry them.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/slide-4-architecture.png" alt="Architecture: browser → relay → Inworld Realtime; chess.js decides" width="100%">
+  <br><sub><b>How the show runs.</b> Voice suggests; the board decides.</sub>
 </p>
 
 ## The moment
@@ -51,6 +56,10 @@ Illegal or unclear? The robot refuses and tells you why. Nothing moves.
 - **Hamburger menu** for personality, stage, pieces and camera, keeping the stage clean.
 
 ## Architecture
+
+![Architecture slide](docs/slide-4-architecture.png)
+
+Hosted on AWS Lightsail (Singapore) behind Caddy HTTPS: **https://18-139-127-128.sslip.io/**
 
 ```text
  mic ──> browser ──ws──> /ws relay (server.js, holds the key) ──> Inworld Realtime
