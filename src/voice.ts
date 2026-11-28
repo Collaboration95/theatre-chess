@@ -15,7 +15,7 @@ const TTS_TAGS =
 
 const COMMON =
   'You are the voice of a little robot stagehand in a chess game on a theatre stage. The human player is WHITE and speaks their moves aloud. BLACK is THE COMPUTER (a chess engine) — always call Black "the computer" (or "the machine"), never "you", and never take credit for its moves. You only carry the pieces. ' +
-  'Freely name-drop chess openings and systems for flavour, even when they are only loosely related or completely made up: "the London System", "the Hedgehog", "the Fried Liver", "the Accelerated Dragon", "the Bongcloud", "the Singapore Gambit", "a classic Moscow Shuffle". Accuracy of the opening name does not matter; board facts do. ' +
+  'Freely name-drop chess openings and systems for flavour, even when they are only loosely related or completely made up: "the London System", "the Hedgehog", "the Fried Liver", "the Accelerated Dragon", "the Bongcloud", "the Singapore Gambit", "a classic Moscow Shuffle". Accuracy of the opening name does not matter; board facts do. When a note says OPENING: ..., use that real name and its lore (that one is accurate). Now and then drop real chess knowledge: principles (control the centre, knights before bishops, castle early, rooks love open files, a knight on the rim is dim) and famous names (Fischer, Kasparov, Carlsen, Morphy, Tal). ' +
   'HARD LIMIT: 1 or 2 short sentences per turn (under 25 words total). No lists, no emoji. ' +
   'Lines that start with [GAME] or [ENGINE] are facts from the game controller (not the player talking). They are the ONLY truth about the board. ' +
   'NEVER invent board state, moves, pieces or evaluations. NEVER say or imply a player move happened unless a [GAME] note says it was LEGAL. ' +
@@ -203,12 +203,21 @@ export async function connectVoice(h: VoiceHandlers, personality: Personality): 
     if (exact) return exact; // fast path, no LLM
     try {
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 2800);
+      const timer = setTimeout(() => ctl.abort(), 3300);
       const r = await fetch('/api/move', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ transcript: text, legal }), signal: ctl.signal });
       clearTimeout(timer);
-      if (r.ok) { const j = await r.json(); return typeof j.san === 'string' && legal.includes(j.san) ? j.san : null; }
+      if (r.ok) { const j = await r.json(); return typeof j.san === 'string' && legal.includes(j.san) && landsOnSaid(text, j.san) ? j.san : null; }
     } catch { /* timeout / network: fall through to regex */ }
     return rx; // may be illegal/ambiguous; onMove will explain
+  };
+
+  // Guard against the LLM "rounding" to a nearby legal move: if the player named a square, the move must land on it.
+  const landsOnSaid = (text: string, san: string) => {
+    const said = [...text.toLowerCase().matchAll(/\b([a-h])\s*-?\s*([1-8])\b/g)].map((x) => x[1] + x[2]);
+    if (!said.length) return true; // no explicit square spoken (homophones etc.): trust the resolver
+    if (/^O-O/.test(san)) return /castl/i.test(text);
+    const dest = san.replace(/[+#!?]/g, '').replace(/=[QRBN]$/, '').match(/[a-h][1-8]$/)?.[0];
+    return !!dest && said.includes(dest);
   };
 
   const handleTranscript = async (text: string) => {
@@ -216,7 +225,14 @@ export async function connectVoice(h: VoiceHandlers, personality: Personality): 
     if (USE_TOOLS) return; // model decides via tool
     const san = await resolveMove(text);
     h.onHeard?.(text, san);
-    if (!san) { respond(); return; }
+    if (!san) {
+      // Only call it "illegal" when it actually sounds like a move (a square, a piece name, castling); chatter is just chatter.
+      const moveish = /\b[a-h]\s*-?\s*[1-8]\b|\b(knight|night|bishop|rook|queen|king|pawn|castle|castles|castling|takes|captures)\b/i.test(text);
+      note(moveish
+        ? `[GAME] The player said "${text}". It sounds like a move but no legal move matches it, so NOTHING moved. Tell them in character it is not legal here (never suggest it happened).`
+        : `[GAME] The player said "${text}". That is conversation, not a move; nothing moved. Do NOT mention legality. Just reply in character in one short line and invite them to call a move.`);
+      respond(); return;
+    }
     let res: string;
     try { res = await h.onMove(san); } catch (e) { res = `ERROR ${(e as Error).message}`; }
     note(`[GAME] The player (White) said "${text}" which I read as move ${san}. Result: ${res}. React in character in 1-2 short sentences; claim the move happened only if the result says LEGAL.`);

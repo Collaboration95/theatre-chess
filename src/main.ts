@@ -4,6 +4,7 @@ import { createScene } from './scene';
 import { createRobot, ROBOT_CONFIG } from './robot';
 import { createEngine } from './engine';
 import { connectVoice, setMicOpen, parseMove } from './voice';
+import { openingFor } from './openings';
 import type { Mode, Personality, VoiceApi } from './types';
 
 const chess = new Chess();
@@ -285,6 +286,7 @@ async function onMove(sanRaw: string): Promise<string> {
   lastEval = after;
   renderMoves();
   const label = evalLabel(after - before);
+  const book1 = bookNote();
   robot.setMood(label === 'BLUNDER' || label === 'MISTAKE' ? 'sigh' : label === 'STRONG MOVE' ? 'shock' : 'smug');
   // animate the player's move, then Stockfish replies (in background; tool result returns now)
   void (async () => {
@@ -300,8 +302,9 @@ async function onMove(sanRaw: string): Promise<string> {
       catch { const ms = chess.moves({ verbose: true }); bm = chess.move(ms[Math.floor(Math.random() * ms.length)]); }
       let e2 = lastEval; try { e2 = await engine.evaluate(chess.fen()); } catch {}
       lastEval = e2; renderMoves();
-      const notable = !!bm.captured || chess.inCheck() || Math.abs(e2 - after) >= 120 || chess.isGameOver();
-      if (notable || Math.random() < 0.4) voice?.say(`[ENGINE] The computer (Black) played ${bm.san}${bm.captured ? ', capturing a piece' : ''}. You are now carrying it to ${bm.to}. Eval for White now ${fmt(e2)}. ${gameOverText() ?? ''} Quip briefly in character about the computer's move (one short sentence); then it's the player's turn.`);
+      const book2 = bookNote();
+      const notable = !!bm.captured || chess.inCheck() || Math.abs(e2 - after) >= 120 || chess.isGameOver() || !!book2;
+      if (notable || Math.random() < 0.4) voice?.say(`[ENGINE] The computer (Black) played ${bm.san}${bm.captured ? ', capturing a piece' : ''}. You are now carrying it to ${bm.to}. Eval for White now ${fmt(e2)}. ${book2}${gameOverText() ?? ''} Quip briefly in character about the computer's move (one short sentence); then it's the player's turn.`);
       setStatus('robot hauling the computer’s move…');
       await animate(bm);
       const over2 = gameOverText();
@@ -311,7 +314,7 @@ async function onMove(sanRaw: string): Promise<string> {
       setStatus(chess.isGameOver() ? 'game over' : 'your move — speak');
     }
   })();
-  return `LEGAL: White played ${m.san}${m.captured ? ' (capture)' : ''}. Eval for White before ${fmt(before)}, after ${fmt(after)} → ${label}. ${chess.inCheck() ? 'Black is in check. ' : ''}You are now carrying the piece from ${m.from} to ${m.to}. React in one short line, in character.`;
+  return `LEGAL: White played ${m.san}${m.captured ? ' (capture)' : ''}. Eval for White before ${fmt(before)}, after ${fmt(after)} → ${label}. ${chess.inCheck() ? 'Black is in check. ' : ''}${book1}You are now carrying the piece from ${m.from} to ${m.to}. React in one short line, in character.`;
 }
 
 // ---------- Reset: the robot has to put every piece back by hand ----------
@@ -348,7 +351,7 @@ async function resetGame() {
     }
   } catch (e) { console.warn('[reset]', e); }
   speedMul = fast;
-  chess.reset(); lastEval = 20;
+  chess.reset(); lastOpening = ""; lastEval = 20;
   scene.setFen(chess.fen()); // anything left (captured pieces, blocked squares) snaps home
   (robot as any).resetGraveyard?.();
   renderMoves();
@@ -356,6 +359,15 @@ async function resetGame() {
   busy = false; resetting = false;
   robot.setMood('smug');
   setStatus('your move — hold M');
+}
+
+// ---------- Opening book: tell the robot when the game reaches a (new) named opening ----------
+let lastOpening = '';
+function bookNote(): string {
+  const o = openingFor(chess.history());
+  if (!o || o.name === lastOpening || o.depth < chess.history().length - 1) return '';
+  lastOpening = o.name;
+  return `OPENING: this is now the ${o.name} (${o.lore}). Name-drop it with a knowing remark. `;
 }
 
 // ---------- Start ----------
