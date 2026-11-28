@@ -373,7 +373,7 @@ $('start-btn').onclick = async () => {
       onStatus: (s, d) => { if (!busy) setStatus(s === 'listening' ? 'your move — speak' : s + (d ? `: ${d}` : '')); },
     }, personality);
   } catch (err) {
-    setStatus('voice failed — press ` to type moves');
+    setStatus('voice failed: ' + ((err as Error)?.message || err) + ' — press ` to type moves');
     console.error(err);
   }
 };

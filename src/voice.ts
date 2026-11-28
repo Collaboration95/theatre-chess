@@ -104,12 +104,23 @@ export async function connectVoice(h: VoiceHandlers, personality: Personality): 
   h.onStatus('connecting');
   let persona = personality;
 
-  const media = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-  });
+  // Create + resume the AudioContext synchronously inside the click gesture: awaiting the mic prompt first can
+  // expire user activation, and then ctx.resume() never resolves (the app hangs on "connecting").
   let ctx: AudioContext;
   try { ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'interactive' }); } catch { ctx = new AudioContext({ latencyHint: 'interactive' }); }
-  await ctx.resume();
+  void ctx.resume().catch(() => {});
+  const wake = () => { if (ctx.state !== 'running') void ctx.resume().catch(() => {}); };
+  addEventListener('keydown', wake); addEventListener('pointerdown', wake);
+  h.onStatus('connecting', 'allow the microphone');
+  let micTimer = 0;
+  const media = await Promise.race([
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    }),
+    new Promise<never>((_, rej) => { micTimer = window.setTimeout(() => rej(new Error('microphone permission not granted (check the address-bar mic icon)')), 20000); }),
+  ]).catch((e) => { clearTimeout(micTimer); throw new Error(e?.name === 'NotAllowedError' ? 'microphone blocked — allow it in the address bar, then reload' : String(e?.message || e)); });
+  clearTimeout(micTimer);
+  h.onStatus('connecting');
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
   analyser.connect(ctx.destination);
