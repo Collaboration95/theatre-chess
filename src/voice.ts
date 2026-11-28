@@ -223,6 +223,12 @@ export async function connectVoice(h: VoiceHandlers, personality: Personality): 
   const handleTranscript = async (text: string) => {
     h.onTranscript('user', text);
     if (USE_TOOLS) return; // model decides via tool
+    const setting = h.onSetting?.(text);
+    if (setting) {
+      h.onHeard?.(text, null);
+      note(`[GAME] The player asked to change the show: ${setting} It is DONE, nothing moved on the board. React in character in one short line.`);
+      respond(); return;
+    }
     const san = await resolveMove(text);
     h.onHeard?.(text, san);
     if (!san) {

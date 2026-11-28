@@ -370,6 +370,23 @@ function bookNote(): string {
   return `OPENING: this is now the ${o.name} (${o.lore}). Name-drop it with a knowing remark. `;
 }
 
+// ---------- Voice commands for the settings drawer (stage / pieces / camera / persona) ----------
+function voiceSetting(text: string): string | null {
+  const t = text.toLowerCase();
+  // A move-looking phrase is never a settings command ("bishop takes c4 marble" is still a move).
+  if (/\b[a-h]\s*-?\s*[1-8]\b/.test(t)) return null;
+  const done: string[] = [];
+  if (/\b(noir|black and white|black-and-white|film noir|monochrome|grayscale|greyscale)\b/.test(t)) { pickSeg('seg-mode', 'noir'); done.push('the stage is now NOIR (black and white)'); }
+  else if (/\b(colou?r|colou?rful|normal|regular|theatre|theater)\b/.test(t) && /\b(scene|stage|mode|back|switch|change|go|make|turn|look|view|lights?)\b/.test(t)) { pickSeg('seg-mode', 'classic'); done.push('the stage is back to full-colour THEATRE'); }
+  const piece = /\bmarble\b/.test(t) ? ['marble', 'MARBLE'] : /\bgold(en)?\b/.test(t) ? ['gold', 'GOLD'] : /\b(wood|wooden)\b/.test(t) ? ['classic', 'WOODEN'] : /\b(sculpted|realistic|real|3d|fancy)\b/.test(t) && /\b(piece|pieces|set)\b/.test(t) ? ['model', 'SCULPTED'] : null;
+  if (piece && (/\b(piece|pieces|set|chessmen|change|switch|swap|like|want|try|use|give)\b/.test(t))) { pickSeg('seg-pieces', piece[0]); done.push(`the pieces are now ${piece[1]}`); }
+  const cam = /\b(close ?up|closer|zoom in)\b/.test(t) ? 'closeup' : /\b(top|overhead|bird'?s? eye|from above)\b/.test(t) && /\b(view|camera|angle|down)\b/.test(t) ? 'overhead' : /\b(gallery|wide|zoom out)\b/.test(t) ? 'gallery' : /\b(robot'?s? (view|eye|camera|pov))\b/.test(t) ? 'robot' : null;
+  if (cam) { pickSeg('seg-cam', cam); done.push(`the camera is now the ${cam} view`); }
+  if (/\bbutler\b/.test(t)) { pickSeg('seg-persona', 'butler'); done.push('you are now the BUTLER persona'); }
+  else if (/\b(sassy|sass)\b/.test(t) && /\b(be|switch|change|back|go|mode)\b/.test(t)) { pickSeg('seg-persona', 'sassy'); done.push('you are now the SASSY persona'); }
+  return done.length ? done.join('; ') + '.' : null;
+}
+
 // ---------- Start ----------
 $('start-btn').onclick = async () => {
   $('start-overlay').classList.add('hide');
@@ -381,6 +398,7 @@ $('start-btn').onclick = async () => {
       onLatency: (ms) => { $('latency').textContent = `${Math.round(ms)} ms`; },
       onTranscript: (role, text) => setCaption(role, text),
       onHeard: (t, san) => heard(t, san),
+      onSetting: (t) => voiceSetting(t),
       getLegalMoves: () => chess.moves(),
       onStatus: (s, d) => { if (!busy) setStatus(s === 'listening' ? 'your move — speak' : s + (d ? `: ${d}` : '')); },
     }, personality);

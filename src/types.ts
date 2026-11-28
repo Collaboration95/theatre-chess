@@ -45,5 +45,7 @@ export interface VoiceHandlers {
   onTranscript(role: 'user' | 'robot', text: string): void;
   getLegalMoves?(): string[];             // SAN list for the side to move (for LLM move parsing)
   onHeard?(transcript: string, san: string | null): void; // what STT heard + the move we resolved (null = no move)
+  /** Voice command for a UI setting; returns a short result line, or null if it wasn't a settings request. */
+  onSetting?(text: string): string | null;
   onStatus(s: 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error', detail?: string): void;
 }
