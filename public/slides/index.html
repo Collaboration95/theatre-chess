@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Theatre Chess: voice chess on an opera stage, with a robot who carries the pieces.">
+<title>Theatre Chess: slides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#f3e7c9;--gold:#d8c48f;--gold-2:#c9b98f;--ink:#2a1a0e;--muted:#b3a888;--mint:#9fe6c9;--amber:#f3c96b;
+  --orange:#ff8a2b;--cyan:#68f2ff;--card:rgba(16,12,11,.84);--line:rgba(243,231,201,.22);
+  --legal:#1f7a4d;--illegal:#8a2323;
+  --serif:Georgia,"Times New Roman",serif;--sans:Inter,system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0b0d;font-family:var(--sans);color:#eee}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(ellipse 70% 62% at 50% 46%,#4a1820 0%,#2a0f14 42%,#120a0b 72%,#0b0b0d 100%)}
+#theatre{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none}
+
+.slide{position:absolute;inset:0;visibility:hidden;z-index:2}
+.slide.active{visibility:visible}
+
+/* app components, scaled up for the stage */
+.card{background:var(--card);border:2px solid var(--line);border-radius:36px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.card.glow{border-color:rgba(159,230,201,.75);box-shadow:0 0 0 1px rgba(159,230,201,.2),0 0 46px rgba(159,230,201,.16),0 24px 60px rgba(0,0,0,.55)}
+.pill{display:inline-block;font:600 30px/1 var(--sans);padding:15px 30px;border-radius:99px;white-space:nowrap;color:#cfc6b0;background:rgba(12,10,10,.72);border:2px solid var(--line)}
+.pill.on{background:linear-gradient(180deg,#f3e7c9,#d8c48f);color:var(--ink);border-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.pill.mint{color:var(--mint);border-color:rgba(159,230,201,.5)}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:5px 18px;border-radius:99px;font:600 27px/1.3 var(--sans);white-space:nowrap}
+.chip code{font:700 28px var(--mono);background:rgba(0,0,0,.25);padding:0 9px;border-radius:7px}
+.chip.legal{background:var(--legal);color:#eafff3}
+.chip.illegal{background:var(--illegal);color:#ffeaea}
+.mono{font-family:var(--mono)}
+kbd{font:700 .82em var(--mono);background:var(--cream);color:#111;border-radius:7px;padding:1px 10px}
+
+.ttl{font:700 74px/1.05 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--cream);margin:0;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.sub-i{font:italic 38px/1.3 var(--serif);color:var(--gold-2);margin:16px 0 0;letter-spacing:.01em}
+.head{position:absolute;left:150px;top:112px}
+.lab{font:700 26px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
+.lab.mint{color:var(--mint)}
+
+/* robot */
+.robot{display:block}
+.robot.bob{animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-10px) rotate(2deg)}}
+.robot .eyes{animation:blink 4.2s infinite;transform-origin:60px 62px}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+
+/* 1 title */
+.center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#s1 .wrap{width:1400px;text-align:center;top:520px}
+#s1 .robot{width:210px;height:280px;margin:0 auto 34px}
+#s1 .brand{font:700 124px/1 var(--serif);letter-spacing:.12em;color:var(--cream);margin:0 0 0 .12em;white-space:nowrap;text-shadow:0 6px 40px rgba(0,0,0,.7),0 0 80px rgba(243,201,107,.18)}
+#s1 .tag{font:italic 50px/1.3 var(--serif);color:var(--gold-2);margin:34px 0 50px}
+#s1 .row{display:flex;justify-content:center;gap:24px}
+
+/* 2 idea */
+#s2 .left{position:absolute;left:150px;top:420px;width:700px;padding:46px 50px;display:flex;align-items:center;gap:44px}
+#s2 .left .robot{width:150px;height:200px;flex:none}
+#s2 .steps{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#s2 .steps .arrow{font-size:34px;color:var(--gold-2);margin-left:30px;line-height:1}
+#s2 .shot{position:absolute;left:930px;top:330px;width:840px;padding:14px;border-radius:30px;
+  background:linear-gradient(160deg,#f0d896,#b8913f 45%,#e7cc85 70%,#9a7430);box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 60px rgba(243,201,107,.12)}
+#s2 .shot img{display:block;width:100%;border-radius:18px;border:3px solid #5a3f14}
+
+/* 3 architecture */
+.box{position:absolute;padding:36px 40px}
+.box h3{margin:14px 0 0;font:700 50px/1.05 var(--serif);color:var(--cream)}
+.box .sub{font-size:28px;color:var(--muted);margin-top:8px}
+.item{display:block;background:rgba(243,231,201,.06);border:2px solid rgba(243,231,201,.16);border-radius:20px;padding:12px 22px;font-size:30px;font-weight:600;color:#f6efe0;margin-top:16px;width:max-content;max-width:100%}
+.item small{font-weight:500;color:var(--muted);font-size:26px}
+#s3 .browser{left:150px;top:290px;width:580px;height:450px}
+#s3 .relay{left:860px;top:340px;width:340px;height:350px}
+#s3 .inworld{left:1330px;top:290px;width:440px;height:450px}
+#s3 .browser .lab{margin-bottom:24px}
+#s3 .arrowlab{position:absolute;width:130px;text-align:center;font:600 22px/1.2 var(--sans);color:var(--muted)}
+#s3 svg.arrows{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#s3 .rule{position:absolute;left:150px;top:830px;width:1620px;padding:30px 44px;text-align:center;font-size:34px;color:#eee;border-style:dashed}
+#s3 .rule b{color:var(--amber)}
+
+/* 4 features */
+.grid{position:absolute;left:150px;top:300px;width:1620px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.fc{height:300px;padding:34px 38px;display:flex;flex-direction:column}
+.fc h4{margin:0;font:700 40px/1.1 var(--serif);color:var(--cream);white-space:nowrap}
+.fc p{margin:12px 0 0;font-size:27px;line-height:1.3;color:var(--muted)}
+.fc .vis{margin-top:auto;display:flex;align-items:center;gap:14px;flex-wrap:nowrap;height:62px}
+.bubble{position:relative;font:600 27px/1.2 var(--sans);padding:12px 22px;border-radius:22px;background:#fffaf0;color:#1d1a16;white-space:nowrap}
+.tag-e{font:700 22px/1 var(--sans);letter-spacing:.1em;padding:9px 14px;border-radius:10px;border:2px solid}
+.sw{width:54px;height:54px;border-radius:50%;border:3px solid rgba(243,231,201,.5)}
+
+/* 5 closing */
+#s5 .wrap{width:1300px;text-align:center}
+#s5 .robot{width:140px;height:186px;margin:0 auto 26px}
+#s5 h2{font:700 104px/1 var(--serif);letter-spacing:.12em;color:var(--cream);margin:0 0 54px .12em;white-space:nowrap;text-shadow:0 6px 40px rgba(0,0,0,.7)}
+#s5 .links{display:flex;flex-direction:column;gap:24px;align-items:center}
+#s5 a.link{display:flex;align-items:center;gap:28px;color:#f6efe0;text-decoration:none;background:var(--card);border-radius:28px;border:2px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.5);padding:18px 38px 18px 20px;font:600 40px var(--sans)}
+#s5 a.link .pill{font-size:27px;min-width:140px;text-align:center}
+#s5 .built{font:italic 38px var(--serif);color:var(--gold-2);margin-top:56px}
+
+/* nav */
+#nav{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;z-index:10;background:rgba(14,11,10,.9);border:1px solid rgba(243,231,201,.25);border-radius:99px;padding:5px 8px;opacity:0;transition:opacity .25s;font:600 14px var(--sans);color:var(--cream)}
+body.show #nav,#nav:hover{opacity:1}
+#nav button{font:700 16px var(--sans);border:0;background:linear-gradient(180deg,#f3e7c9,#d8c48f);color:var(--ink);border-radius:99px;width:30px;height:26px;cursor:pointer}
+#nav span{min-width:44px;text-align:center}
+body.shot #nav{display:none}
+body.shot .robot,body.shot .robot .eyes{animation:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rb-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9d2c2"/></linearGradient>
+    <linearGradient id="rb-acc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa24a"/><stop offset="1" stop-color="#e5741c"/></linearGradient>
+    <radialGradient id="rb-eye"><stop offset="0" stop-color="#d8fdff"/><stop offset=".55" stop-color="#68f2ff"/><stop offset="1" stop-color="#1aa9c2"/></radialGradient>
+  </defs>
+  <!-- the stagehand robot, after src/robot.ts (cream body, orange accents, dark visor, cyan eyes) -->
+  <symbol id="robot" viewBox="0 0 120 160">
+    <ellipse cx="60" cy="154" rx="34" ry="5" fill="#000" opacity=".35"/>
+    <path d="M60 22 V10" stroke="#3a3228" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="60" cy="8" r="6" fill="url(#rb-acc)"/><circle cx="58" cy="6" r="2" fill="#fff" opacity=".7"/>
+    <!-- legs + feet -->
+    <rect x="44" y="124" width="11" height="20" rx="4" fill="#3a3228"/><rect x="65" y="124" width="11" height="20" rx="4" fill="#3a3228"/>
+    <rect x="38" y="140" width="20" height="10" rx="5" fill="url(#rb-acc)"/><rect x="62" y="140" width="20" height="10" rx="5" fill="url(#rb-acc)"/>
+    <!-- arms -->
+    <rect x="17" y="92" width="13" height="30" rx="6.5" fill="url(#rb-body)" transform="rotate(14 23 92)"/>
+    <rect x="90" y="92" width="13" height="30" rx="6.5" fill="url(#rb-body)" transform="rotate(-14 97 92)"/>
+    <circle cx="18" cy="122" r="7.5" fill="url(#rb-acc)"/><circle cx="102" cy="122" r="7.5" fill="url(#rb-acc)"/>
+    <!-- torso -->
+    <rect x="32" y="86" width="56" height="42" rx="14" fill="url(#rb-body)"/>
+    <rect x="40" y="100" width="40" height="22" rx="9" fill="url(#rb-acc)"/>
+    <circle cx="60" cy="94" r="3" fill="#68f2ff"/>
+    <!-- head -->
+    <rect x="12" y="52" width="10" height="22" rx="5" fill="url(#rb-acc)"/><rect x="98" y="52" width="10" height="22" rx="5" fill="url(#rb-acc)"/>
+    <rect x="18" y="24" width="84" height="66" rx="24" fill="url(#rb-body)"/>
+    <path d="M18 48 Q18 24 42 24 H78 Q102 24 102 48 V44 Q60 30 18 44 Z" fill="url(#rb-acc)"/>
+    <rect x="26" y="42" width="68" height="40" rx="15" fill="#031219"/>
+    <rect x="26" y="42" width="68" height="40" rx="15" fill="none" stroke="#3a3228" stroke-width="2"/>
+    <g class="eyes"><circle cx="46" cy="60" r="8" fill="url(#rb-eye)"/><circle cx="74" cy="60" r="8" fill="url(#rb-eye)"/></g>
+    <path d="M53 72 Q60 77 67 72" stroke="#68f2ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div id="stage">
+  <svg id="theatre" viewBox="0 0 1920 1080" aria-hidden="true">
+    <defs>
+      <linearGradient id="fold" x1="0" x2="1">
+        <stop offset="0" stop-color="#4a0c18"/><stop offset=".35" stop-color="#a3243a"/><stop offset=".55" stop-color="#c13a50"/><stop offset=".8" stop-color="#7a1626"/><stop offset="1" stop-color="#4a0c18"/>
+      </linearGradient>
+      <pattern id="folds" width="46" height="1080" patternUnits="userSpaceOnUse"><rect width="46" height="1080" fill="url(#fold)"/></pattern>
+      <linearGradient id="goldv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a2a"/><stop offset=".5" stop-color="#e7cc85"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient>
+      <radialGradient id="spot" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#fff3d6" stop-opacity=".10"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sideL" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="sideR" x1="1" x2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+    </defs>
+    <!-- spotlight -->
+    <path d="M820 0 H1100 L1500 1080 H420 Z" fill="url(#spot)"/>
+    <!-- side curtains (gathered toward the bottom) -->
+    <path d="M0 0 H104 Q96 520 70 1080 H0 Z" fill="url(#folds)"/>
+    <path d="M0 0 H104 Q96 520 70 1080 H0 Z" fill="url(#sideL)"/>
+    <path d="M1920 0 H1816 Q1824 520 1850 1080 H1920 Z" fill="url(#folds)"/>
+    <path d="M1920 0 H1816 Q1824 520 1850 1080 H1920 Z" fill="url(#sideR)"/>
+    <path d="M104 0 Q96 520 70 1080" stroke="#d8c48f" stroke-opacity=".35" stroke-width="2" fill="none"/>
+    <path d="M1816 0 Q1824 520 1850 1080" stroke="#d8c48f" stroke-opacity=".35" stroke-width="2" fill="none"/>
+    <!-- valance: scalloped swags + gold trim -->
+    <path id="val" d="M0 0 H1920 V30 Q1872 74 1824 30 Q1776 74 1728 30 Q1680 74 1632 30 Q1584 74 1536 30 Q1488 74 1440 30 Q1392 74 1344 30 Q1296 74 1248 30 Q1200 74 1152 30 Q1104 74 1056 30 Q1008 74 960 30 Q912 74 864 30 Q816 74 768 30 Q720 74 672 30 Q624 74 576 30 Q528 74 480 30 Q432 74 384 30 Q336 74 288 30 Q240 74 192 30 Q144 74 96 30 Q48 74 0 30 Z" fill="#7a1626"/>
+    <path d="M1920 30 Q1872 74 1824 30 Q1776 74 1728 30 Q1680 74 1632 30 Q1584 74 1536 30 Q1488 74 1440 30 Q1392 74 1344 30 Q1296 74 1248 30 Q1200 74 1152 30 Q1104 74 1056 30 Q1008 74 960 30 Q912 74 864 30 Q816 74 768 30 Q720 74 672 30 Q624 74 576 30 Q528 74 480 30 Q432 74 384 30 Q336 74 288 30 Q240 74 192 30 Q144 74 96 30 Q48 74 0 30" stroke="url(#goldv)" stroke-width="5" fill="none"/>
+    <rect width="1920" height="12" fill="url(#goldv)"/>
+    <!-- footlights -->
+    <rect x="0" y="1068" width="1920" height="12" fill="#1a1210"/>
+    <g fill="#ffd27a" opacity=".55">
+      <circle cx="300" cy="1068" r="4"/><circle cx="560" cy="1068" r="4"/><circle cx="820" cy="1068" r="4"/><circle cx="1100" cy="1068" r="4"/><circle cx="1360" cy="1068" r="4"/><circle cx="1620" cy="1068" r="4"/>
+    </g>
+  </svg>
+
+  <!-- 1 -->
+  <section class="slide active" id="s1">
+    <div class="wrap center">
+      <svg class="robot bob" viewBox="0 0 120 160"><use href="#robot"/></svg>
+      <h1 class="brand">THEATRE CHESS</h1>
+      <div class="tag">Say your move. A robot hauls it, with opinions.</div>
+      <div class="row"><span class="pill on">Inworld Realtime</span><span class="pill">Stockfish</span></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" id="s2">
+    <div class="head">
+      <h2 class="ttl">Say it. It moves.</h2>
+      <p class="sub-i">Voice chess against Stockfish, on an opera stage.</p>
+    </div>
+    <div class="card left">
+      <svg class="robot" viewBox="0 0 120 160"><use href="#robot"/></svg>
+      <div class="steps">
+        <span class="pill">Hold <kbd>M</kbd> &middot; &ldquo;knight f3&rdquo;</span>
+        <span class="arrow">&darr;</span>
+        <span class="pill mint">chess.js checks it</span>
+        <span class="arrow">&darr;</span>
+        <span class="pill on">The robot carries it</span>
+      </div>
+    </div>
+    <div class="shot"><img src="slide-1-theatre.jpg" alt="Theatre Chess: the board on a crimson opera stage, with the robot beside it"></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" id="s3">
+    <div class="head"><h2 class="ttl">How the show runs</h2></div>
+    <svg class="arrows" viewBox="0 0 1920 1080" aria-hidden="true">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#d8c48f"/></marker>
+      </defs>
+      <g stroke="#d8c48f" stroke-width="6" stroke-linecap="round" fill="none" marker-end="url(#ah)" marker-start="url(#ah)">
+        <path d="M748 525 H842"/>
+        <path d="M1218 525 H1312"/>
+      </g>
+    </svg>
+    <div class="box card browser">
+      <div class="lab">You &middot; browser</div>
+      <span class="item">Mic &middot; <small>hold M to talk</small></span>
+      <span class="item">three.js stage &middot; <small>robot</small></span>
+      <span class="item">chess.js &middot; <small>referee + opening book</small></span>
+      <span class="item">Stockfish 19 &middot; <small>WASM worker</small></span>
+    </div>
+    <div class="arrowlab" style="left:730px;top:470px">WebSocket</div>
+    <div class="box card relay">
+      <div class="lab">Relay server</div>
+      <h3>Express</h3>
+      <div class="sub">holds the key</div>
+      <span class="item mono" style="margin-top:26px">/ws</span>
+      <span class="item mono">/api/move</span>
+    </div>
+    <div class="box card glow inworld">
+      <div class="lab mint">Inworld</div>
+      <h3>Realtime</h3>
+      <div class="sub">STT &rarr; LLM &rarr; TTS</div>
+      <span class="item" style="margin-top:26px">Desmond &middot; Alistair</span>
+      <span class="item">Move reader<small style="display:block">GPT-5.4 mini &middot; Inworld fallback</small></span>
+    </div>
+    <div class="card rule"><b>The one rule:</b> the robot only moves, or talks about, a move chess.js accepted.</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" id="s4">
+    <div class="head"><h2 class="ttl">What's on stage</h2></div>
+    <div class="grid">
+      <div class="card fc">
+        <h4>Speak your move</h4><p>Hold M. Live latency on screen.</p>
+        <div class="vis"><span class="pill" style="font-size:26px;padding:12px 22px">&ldquo;bishop takes c4&rdquo;</span></div>
+      </div>
+      <div class="card fc">
+        <h4>Illegal? Refused.</h4><p>Out loud, and nothing moves.</p>
+        <div class="vis"><span class="chip legal">&#10003; <code>Nf3</code></span><span class="chip illegal">&#10007; <code>Qh5</code></span></div>
+      </div>
+      <div class="card fc">
+        <h4>Real engine eval</h4><p>Blunder jokes only when it is one.</p>
+        <div class="vis"><span class="tag-e" style="color:#ff9a9a;border-color:#8a2323">BLUNDER</span><span class="tag-e" style="color:var(--amber);border-color:#8a6a2a">SOLID</span><span class="tag-e" style="color:var(--mint);border-color:#1f7a4d">STRONG</span></div>
+      </div>
+      <div class="card fc">
+        <h4>Two personalities</h4><p>Desmond and Alistair, Inworld voices.</p>
+        <div class="vis"><span class="pill on" style="font-size:26px;padding:12px 22px">Sassy</span><span class="pill" style="font-size:26px;padding:12px 22px">Butler</span></div>
+      </div>
+      <div class="card fc">
+        <h4>Stages &amp; piece sets</h4><p>Theatre or Noir. Wood, Sculpted, Marble, Gold.</p>
+        <div class="vis" style="gap:18px">
+          <span class="sw" style="background:linear-gradient(135deg,#c13a50,#4a0c18)"></span>
+          <span class="sw" style="background:linear-gradient(90deg,#111 50%,#ddd 50%)"></span>
+          <span class="sw" style="background:#7a4a26"></span>
+          <span class="sw" style="background:#e8e4dc"></span>
+          <span class="sw" style="background:linear-gradient(135deg,#f0d896,#b8913f)"></span>
+        </div>
+      </div>
+      <div class="card fc">
+        <h4>Poke the robot</h4><p>Drag it, poke it. It has opinions.</p>
+        <div class="vis"><span class="bubble">Owww!</span><svg width="58" height="78" viewBox="0 0 120 160" aria-hidden="true"><use href="#robot"/></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" id="s5">
+    <div class="wrap center">
+      <svg class="robot bob" viewBox="0 0 120 160"><use href="#robot"/></svg>
+      <h2>THEATRE CHESS</h2>
+      <div class="links">
+        <a class="link" href="https://18-139-127-128.sslip.io/"><span class="pill on">Live</span>18-139-127-128.sslip.io</a>
+        <a class="link" href="https://github.com/Collaboration95/theatre-chess"><span class="pill mint">Repo</span>github.com/Collaboration95/theatre-chess</a>
+      </div>
+      <div class="built">Built at the AI Voice Hackathon, Singapore</div>
+    </div>
+  </section>
+</div>
+
+<div id="nav"><button id="prev" aria-label="Previous">&lsaquo;</button><span id="pos">1 / 5</span><button id="next" aria-label="Next">&rsaquo;</button></div>
+
+<script>
+// ---- deck engine: scale to fit, keys, swipe, fullscreen
+(function(){
+  var stage=document.getElementById('stage'),slides=[].slice.call(document.querySelectorAll('.slide')),pos=document.getElementById('pos'),cur=0,hideT;
+  if(/[?&]shot/.test(location.search))document.body.classList.add('shot');
+  function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate('+((innerWidth-1920*k)/2)+'px,'+((innerHeight-1080*k)/2)+'px) scale('+k+')'}
+  function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach(function(s,i){s.classList.toggle('active',i===cur)});pos.textContent=(cur+1)+' / '+slides.length;try{history.replaceState(null,'','#'+(cur+1))}catch(e){}}
+  function poke(){document.body.classList.add('show');clearTimeout(hideT);hideT=setTimeout(function(){document.body.classList.remove('show')},2200)}
+  function fs(){var d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen&&d.documentElement.requestFullscreen()}
+  addEventListener('resize',fit);fit();
+  var m=location.hash.match(/\d+/);go(m?+m[0]-1:0);
+  addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){go(cur+1);e.preventDefault()}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){go(cur-1);e.preventDefault()}
+    else if(k==='Home')go(0);else if(k==='End')go(slides.length-1);
+    else if(k==='f'||k==='F')fs();else if(/^[1-9]$/.test(k))go(+k-1);poke()});
+  var x0=null;addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));x0=null});
+  document.getElementById('next').onclick=function(){go(cur+1)};document.getElementById('prev').onclick=function(){go(cur-1)};
+  addEventListener('mousemove',poke);
+})();
+</script>
+</body>
+</html>

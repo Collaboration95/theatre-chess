@@ -49,6 +49,7 @@ hud.innerHTML = `
       ${seg('seg-pieces', 'Pieces', [['classic', 'Wood'], ['model', 'Sculpted'], ['marble', 'Marble'], ['gold', 'Gold']])}
       ${seg('seg-cam', 'Camera', [['gallery', 'Gallery'], ['closeup', 'Close'], ['overhead', 'Top'], ['robot', 'Robot']])}
       <button id="reset-btn" class="reset-btn">↺ Reset the game</button>
+      <a id="slides-link" class="slides-link" href="/slides/" target="_blank" rel="noopener">▶ View the slides</a>
       <div class="drawer-foot">drag to orbit · scroll to zoom · keys 1–4<br>poke or drag the robot</div>
     </div>
   </div>
