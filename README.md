@@ -5,7 +5,9 @@
 <p align="center">
   <a href="docs/intro-sassy.mp3">▶ hear the robot (sassy)</a> ·
   <a href="docs/intro-butler.mp3">▶ hear the butler</a> ·
-  <a href="https://18-139-127-128.sslip.io/">live demo</a> ·
+  <a href="https://18-139-127-128.sslip.io/arcade/theatre-chess/play/">play with typed moves</a> ·
+  <a href="https://18-139-127-128.sslip.io/">full demo</a> ·
+  <a href="https://18-139-127-128.sslip.io/arcade/">all games</a> ·
   <a href="https://collaboration95.github.io/theatre-chess/slides.html">Slides ↗</a>
 </p>
 
